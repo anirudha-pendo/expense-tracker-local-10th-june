@@ -177,6 +177,13 @@ export function CategoryManager() {
     try {
       await updateCategory({ ...editingCat, ...values });
       await reload();
+      pendo.track("category_edited", {
+        categoryName: values.name,
+        scope: values.scope,
+        color: values.color,
+        scopeChanged: values.scope !== editingCat.scope,
+        nameChanged: values.name !== editingCat.name,
+      });
       setEditingCat(null);
       toast.success("Category updated");
     } catch {

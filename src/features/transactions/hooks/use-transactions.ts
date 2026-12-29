@@ -24,6 +24,15 @@ export async function notifyBudgetThreshold(
   if (!alert) return;
   const categoryName = categories.find((c) => c.id === alert.categoryId)?.name ?? "Category";
   const percent = Math.round((alert.spent / alert.monthlyLimit) * 100);
+  // Saved expense pushed the category past 80% (warning) or 100% (over) of its monthly budget.
+  pendo.track("budget_threshold_crossed", {
+    categoryId: alert.categoryId,
+    categoryName,
+    level: alert.level,
+    spent: alert.spent,
+    monthlyLimit: alert.monthlyLimit,
+    percent,
+  });
   if (alert.level === "over") {
     toast.error(`Budget exceeded: ${categoryName} is at ${percent}% of its monthly limit`);
   } else {

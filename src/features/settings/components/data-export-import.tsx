@@ -85,6 +85,7 @@ export function DataExportImport() {
     const file = e.target.files?.[0];
     if (!file || !workspace) return;
     setIsImporting(true);
+    let imported = 0;
 
     try {
       const text = await file.text();
@@ -96,7 +97,6 @@ export function DataExportImport() {
 
       if (!Array.isArray(data.transactions)) throw new Error("Invalid format: missing transactions array");
 
-      let imported = 0;
       for (const tx of data.transactions) {
         const fresh: Transaction = {
           ...tx,
@@ -144,6 +144,12 @@ export function DataExportImport() {
         }`
       );
     } catch (err) {
+      pendo.track("data_import_failed", {
+        fileType: file.name.split(".").pop() || "unknown",
+        fileSizeBytes: file.size,
+        errorMessage: (err instanceof Error ? err.message : "unknown").slice(0, 100),
+        importedTransactionCount: imported,
+      });
       toast.error(err instanceof Error ? err.message : "Import failed — check the file format");
     } finally {
       setIsImporting(false);

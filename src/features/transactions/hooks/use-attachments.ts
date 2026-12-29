@@ -65,13 +65,17 @@ export function useAttachments(workspaceId: string, transactionId: string | null
   const addFiles = useCallback(
     async (files: FileList | File[]) => {
       let count = totalCount;
+      let rejectedCount = 0;
+      const acceptedFiles: File[] = [];
       for (const file of Array.from(files)) {
         const error = validateFile(file, count);
         if (error) {
           toast.error(error);
+          rejectedCount++;
           continue;
         }
         count++;
+        acceptedFiles.push(file);
         if (transactionId) {
           await createAttachment({
             id: crypto.randomUUID(),
@@ -88,6 +92,17 @@ export function useAttachments(workspaceId: string, transactionId: string | null
         }
       }
       if (transactionId) await reload();
+      // Receipts passed validation and were saved (existing transaction) or staged (new transaction).
+      if (acceptedFiles.length > 0) {
+        pendo.track("receipts_attached", {
+          acceptedCount: acceptedFiles.length,
+          rejectedCount,
+          mimeTypes: Array.from(new Set(acceptedFiles.map((f) => f.type))),
+          totalSizeBytes: acceptedFiles.reduce((sum, f) => sum + f.size, 0),
+          isStaged: !transactionId,
+          totalAttachmentCount: count,
+        });
+      }
     },
     [workspaceId, transactionId, totalCount, reload]
   );
